@@ -1,5 +1,3 @@
-version: '3.9'
-
 services:
 
   content-service:
@@ -10,7 +8,8 @@ services:
     env_file:
       - .env
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy  # <-- FIX: Forces app to wait until Postgres is fully initialized
     volumes:
       - .:/app
       - /app/node_modules
@@ -23,10 +22,17 @@ services:
       POSTGRES_DB: content_db
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password
+    healthcheck:
+      # FIX: Updated credentials to match POSTGRES_USER and POSTGRES_DB defined above
+      test: ["CMD-SHELL", "pg_isready -U postgres -d content_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./seed.sql:/docker-entrypoint-initdb.d/seed.sql
 
 volumes:
   postgres_data:
